@@ -277,7 +277,19 @@ function parseOblCsv(csv) {
     famille:find('FAMILLE'),declaration:find('DECLARATION'),entreprise:find('ENTREPRISE'),
     etat:find('ETAT'),echeance:find('ECHEANCE'),statut:find('STATUT'),coach:find('COACH'),
   };
-  allOblRows=res.data.filter(r=>{const e=(r[OC.etat]||'').trim();return e&&e!=='Terminée'&&e!=='Terminee';});
+  allOblRows=res.data.filter(r=>{
+    const e=(r[OC.etat]||'').trim();
+    if(!e||e==='Terminée'||e==='Terminee')return false;
+    const iso=oblDateISO(r[OC.echeance]);
+    return !iso||iso>=OBL_MIN_DATE; // exclut les échéances antérieures à 2025
+  });
+}
+const OBL_MIN_DATE='2025-01-01';
+function oblDateISO(s){
+  s=(s||'').trim();
+  let m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)return`${m[3]}-${m[2]}-${m[1]}`;
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return`${m[1]}-${m[2]}-${m[3]}`;
+  return'';
 }
 
 function loadConfig(inp) {
@@ -631,7 +643,7 @@ function buildObligations(){
   oblRows.forEach(row=>{
     const eV=oblEtat(row),eD=(row[OC.etat]||'').trim();
     const eBadge=eV==='retard'?`<span class="b-crit">${eD}</span>`:`<span class="b-warn">${eD}</span>`;
-    html+=`<tr class="ob-row" data-coach="${(row[OC.coach]||'').trim()}" data-fam="${(row[OC.famille]||'').trim()}" data-etat="${eV}" data-co="${(row[OC.entreprise]||'').toLowerCase()}" data-ech="${(row[OC.echeance]||'').trim()}">`;
+    html+=`<tr class="ob-row" data-coach="${(row[OC.coach]||'').trim()}" data-fam="${(row[OC.famille]||'').trim()}" data-etat="${eV}" data-co="${(row[OC.entreprise]||'').toLowerCase()}" data-ech="${oblDateISO(row[OC.echeance])}">`;
     cols.forEach(col=>{html+=`<td>${col===OC.etat?eBadge:(row[col]||'—')}</td>`;});
     html+=`</tr>`;
   });
