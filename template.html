@@ -221,7 +221,7 @@ let CFG = {
           "members": [
             "Lassana Sacko",
             "Adam Mahjoub",
-            "Anne-Marie MELEDJE GUIA",
+            "Anne-Marie Meledje",
             "Iman Muhammad",
             "Jéna Caillat",
             "Youssef Belmekki",
@@ -239,9 +239,9 @@ let CFG = {
             "Saad Padavia",
             "Gabriel Bancarel",
             "Raphaël Vigier",
-            "Laraib Abdul Sattar",
+            "Laraib Sattar",
             "Ilyes Saidi",
-            "Léna Mulon Boutteau",
+            "Lena Mulon",
             "Youssef El Mousselly",
             "Jean-Michel Akoumian Anoma",
             "Ghali Essaifi",
@@ -273,7 +273,7 @@ let CFG = {
             "Benjamin Halfon",
             "Ahmed Zahid",
             "Guerci Saintiche Okouere",
-            "Chègun Miché Tebe"
+            "Chegun Miche"
           ]
         },
         {
@@ -407,8 +407,8 @@ function markCard(id,name){const n=document.getElementById('n-'+id);if(n)n.textC
 
 function applyFilters() {
   const xc=CFG.excludedCoaches||[],xf=CFG.excludedForms||[];
-  curRows=allCurRows.filter(r=>!xc.includes(r[C.coach])&&!xf.includes(r[C.forme]));
-  prevRows=allPrevRows.filter(r=>!xc.includes(r[C.coach])&&!xf.includes(r[C.forme]));
+  curRows=allCurRows.filter(r=>!inList(xc,r[C.coach])&&!xf.includes(r[C.forme]));
+  prevRows=allPrevRows.filter(r=>!inList(xc,r[C.coach])&&!xf.includes(r[C.forme]));
   oblRows=allOblRows;
 }
 
@@ -450,26 +450,29 @@ function sortTbl(tid,ci){
 }
 function coachSquad(n){
   for(const tribe of(CFG.tribes||[])){
-    if(tribe.leader===n)return{squad:'Tribe Leader',color:'#6366f1'};
-    for(const sq of(tribe.squads||[])){if(sq.leader===n||sq.members.includes(n))return{squad:sq.name,color:sq.color};}
-    if((tribe.standalone||[]).includes(n))return{squad:'Standalone',color:'#8b5cf6'};
+    if(nk(tribe.leader)===nk(n))return{squad:'Tribe Leader',color:'#6366f1'};
+    for(const sq of(tribe.squads||[])){if(inList(squadMembers(sq),n))return{squad:sq.name,color:sq.color};}
+    if(inList(tribe.standalone||[],n))return{squad:'Standalone',color:'#8b5cf6'};
   }
   return{squad:'—',color:'#9ca3af'};
 }
+// Comparaison de noms insensible à la casse, aux accents, aux emojis et aux espaces
+const nk=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
+const inList=(list,n)=>{const k=nk(n);return !!k&&list.some(x=>nk(x)===k);};
 function squadMembers(sq){return[sq.leader,...sq.members];}
-function rowsForCoach(coach,pool){return pool.filter(r=>r[C.coach]===coach);}
-function rowsForSquad(sq,pool){return pool.filter(r=>squadMembers(sq).includes(r[C.coach]));}
+function rowsForCoach(coach,pool){const k=nk(coach);return pool.filter(r=>nk(r[C.coach])===k);}
+function rowsForSquad(sq,pool){const m=squadMembers(sq);return pool.filter(r=>inList(m,r[C.coach]));}
 
 // Obligations helpers
 function oblEtat(row){const e=(row[OC.etat]||'').trim().toLowerCase();return e.includes('retard')?'retard':'afaire';}
 function oblForCoach(coach){
   if(!oblRows.length||!OC.coach)return{retard:0,afaire:0};
-  const rows=oblRows.filter(r=>(r[OC.coach]||'').trim()===coach);
+  const k=nk(coach);const rows=oblRows.filter(r=>nk(r[OC.coach])===k);
   return{retard:rows.filter(r=>oblEtat(r)==='retard').length,afaire:rows.filter(r=>oblEtat(r)==='afaire').length};
 }
 function oblForCoaches(names){
   if(!oblRows.length||!OC.coach)return{retard:0,afaire:0};
-  const rows=oblRows.filter(r=>names.includes((r[OC.coach]||'').trim()));
+  const rows=oblRows.filter(r=>inList(names,r[OC.coach]));
   return{retard:rows.filter(r=>oblEtat(r)==='retard').length,afaire:rows.filter(r=>oblEtat(r)==='afaire').length};
 }
 
@@ -574,7 +577,7 @@ function buildEquipes(){
   let html='';
   for(const tribe of(CFG.tribes||[])){
     const allM=[tribe.leader,...(tribe.standalone||[]),...(tribe.squads||[]).flatMap(sq=>squadMembers(sq))];
-    const tr=curRows.filter(r=>allM.includes(r[C.coach])),pr=prevRows.filter(r=>allM.includes(r[C.coach]));
+    const tr=curRows.filter(r=>inList(allM,r[C.coach])),pr=prevRows.filter(r=>inList(allM,r[C.coach]));
     const tD=tr.length,pD=pr.length;
     const tI=tr.filter(r=>v(r,'completion')<100).length,pI=pr.filter(r=>v(r,'completion')<100).length;
     const tB=tr.filter(r=>v(r,'bankDeco')>0).length,pB=pr.filter(r=>v(r,'bankDeco')>0).length;
